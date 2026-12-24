@@ -1,0 +1,17 @@
+{% macro pagination(result, endpoint, params) %}
+{% if result.pages > 1 %}
+<nav class="pagination" aria-label="分页">
+  {% if result.has_prev %}
+  <a class="page-link" rel="prev" href="{{ url_for(endpoint, page=result.page - 1, **params) }}">上一页</a>
+  {% else %}
+  <span class="page-link is-disabled" aria-disabled="true">上一页</span>
+  {% endif %}
+  <span class="page-status">第 {{ result.page }} / {{ result.pages }} 页，共 {{ result.total }} 篇</span>
+  {% if result.has_next %}
+  <a class="page-link" rel="next" href="{{ url_for(endpoint, page=result.page + 1, **params) }}">下一页</a>
+  {% else %}
+  <span class="page-link is-disabled" aria-disabled="true">下一页</span>
+  {% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

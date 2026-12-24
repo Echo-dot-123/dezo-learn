@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# 每日备份包装脚本（放到 /usr/local/sbin/study-dezo-backup，chmod 750，属主 root）。
+# 由 systemd timer 或 cron 调用，例如 cron：  30 3 * * *  /usr/local/sbin/study-dezo-backup
+#
+# 备份目录应在另一块盘或另一台机器（挂载点）上；备份含私密资料，访问受限。
+set -euo pipefail
+
+set -a
+. /etc/study-dezo/env            # 提供 DATABASE_URL、STORAGE_ROOT 等；该文件权限应为 600
+set +a
+
+export BACKUP_DIR="/var/backups/study-dezo"      # 改为独立磁盘/挂载点
+export KEEP_DAYS=7
+export PYTHON=/opt/study-dezo/venv/bin/python
+# 一致性：备份期间暂停写入方，结束后自动恢复（失败时也会恢复）
+export STOP_CMD="systemctl stop study-dezo-worker study-dezo-web"
+export START_CMD="systemctl start study-dezo-web study-dezo-worker"
+
+exec /opt/study-dezo/app/scripts/backup.sh

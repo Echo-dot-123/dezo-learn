@@ -1,0 +1,5 @@
+{% set job = a.import_job %}
+{% if job and job.status in ('queued', 'processing') %}<span class="badge badge-busy">导入中</span>
+{% elif job and job.status == 'failed' %}<span class="badge badge-error">导入失败</span>
+{% elif a.status == 'published' %}<span class="badge badge-ok">已发布</span>
+{% else %}<span class="badge">草稿</span>{% endif %}

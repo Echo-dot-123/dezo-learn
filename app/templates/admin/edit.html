@@ -1,0 +1,199 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}{{ '编辑文章' if article else '新建文章' }}{% endblock %}
+{% block admin_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/highlight.css') }}">{% endblock %}
+{% block content %}
+<div class="title-row">
+  <h1 class="page-title">{{ '编辑文章' if article else '新建文章' }}</h1>
+  {% if article %}
+  <div class="action-row">
+    {% set a = article %}{% include "admin/_status.html" %}
+    <a class="button" href="{{ url_for('admin.article_preview', article_id=article.id) }}" target="_blank" rel="noopener">预览</a>
+    {% if article.is_published %}
+      <a class="button" href="{{ url_for('public.article', slug=article.slug) }}" target="_blank" rel="noopener">查看公开页面</a>
+      <form method="post" action="{{ url_for('admin.article_unpublish', article_id=article.id) }}" class="inline-form">
+        {{ action_form.hidden_tag() }}
+        <button class="button" type="submit">取消发布</button>
+      </form>
+    {% else %}
+      <form method="post" action="{{ url_for('admin.article_publish', article_id=article.id) }}" class="inline-form">
+        {{ action_form.hidden_tag() }}
+        <button class="button primary" type="submit" {% if locked or (job and job.status == 'failed') %}disabled{% endif %}>发布</button>
+      </form>
+    {% endif %}
+    <a class="button danger" href="{{ url_for('admin.article_delete', article_id=article.id) }}">删除…</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if job %}
+<section class="notice notice-{{ 'error' if job.status == 'failed' else ('busy' if job.is_active else 'info') }}" aria-label="导入状态">
+  {% if job.status == 'failed' %}
+    <p><strong>导入失败：</strong>{{ job.safe_error_message or '转换失败。' }}</p>
+    <p><a href="{{ url_for('admin.import_status', job_id=job.id) }}">查看详情并重试</a>，或删除这篇草稿后重新上传。</p>
+  {% elif job.is_active %}
+    <p><strong>文件正在转换…</strong>转换完成后才能编辑。<a href="{{ url_for('admin.import_status', job_id=job.id) }}">查看进度</a></p>
+  {% elif job.warnings %}
+    <p><strong>导入完成，有 {{ job.warnings|length }} 条提示，请核对：</strong></p>
+    <ul class="warning-list">{% for w in job.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+  {% else %}
+    <p><strong>导入完成</strong>，没有转换警告。发布前请预览核对。</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<form method="post" class="editor-form" id="article-form" novalidate
+      action="{{ url_for('admin.article_edit', article_id=article.id) if article else url_for('admin.article_new') }}">
+  {{ form.hidden_tag() }}
+  <input type="hidden" name="version" value="{{ form.version.data or (article.version if article else 1) }}">
+  <fieldset class="editor-fields" {% if locked %}disabled{% endif %}>
+    <div class="field">
+      <label for="title">标题</label>
+      <input id="title" name="title" type="text" maxlength="200" required value="{{ form.title.data or '' }}" {% if form.title.errors %}aria-invalid="true" aria-describedby="title-error"{% endif %}>
+      {% for error in form.title.errors %}<p class="field-error" id="title-error"><span class="error-mark">错误</span>{{ error }}</p>{% endfor %}
+    </div>
+    <div class="field-grid">
+      <div class="field">
+        <label for="category_id">分类</label>
+        <select id="category_id" name="category_id">
+          {% for value, label in form.category_id.choices %}<option value="{{ value }}" {% if form.category_id.data == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <p class="hint"><a href="{{ url_for('admin.categories') }}">管理分类</a></p>
+      </div>
+      <div class="field">
+        <label for="slug">地址标识</label>
+        <input id="slug" name="slug" type="text" maxlength="120" value="{{ form.slug.data or '' }}" {% if article and article.published_at %}readonly aria-describedby="slug-hint"{% else %}aria-describedby="slug-hint"{% endif %} placeholder="留空自动生成">
+        <p class="hint" id="slug-hint">{% if article and article.published_at %}已发布过，地址保持稳定，不可修改。{% else %}小写字母、数字、连字符；首次发布后固定。{% endif %}</p>
+      </div>
+    </div>
+    <div class="field">
+      <label for="tags">标签</label>
+      <input id="tags" name="tags" type="text" maxlength="600" list="tag-suggestions" autocomplete="off" value="{{ form.tags.data or '' }}" placeholder="用逗号隔开，如：Linux, MySQL, 运维" aria-describedby="tags-hint">
+      <datalist id="tag-suggestions">{% for name in tag_suggestions or [] %}<option value="{{ name }}">{% endfor %}</datalist>
+      {% if tag_suggestions %}<p class="tag-suggest" aria-label="已有标签（点一下加入）">{% for name in tag_suggestions[:30] %}<button type="button" class="tag-pick" data-tag="{{ name }}">{{ name }}</button>{% endfor %}</p>{% endif %}
+      <p class="hint" id="tags-hint">每篇最多 10 个标签，逗号、顿号或分号隔开；读者可以点标签查看同标签的所有文章。已有的标签直接点上面的按钮加入，没有的会自动新建。</p>
+    </div>
+    <div class="field">
+      <label for="summary">摘要</label>
+      <textarea id="summary" name="summary" rows="2" maxlength="500" aria-describedby="summary-hint">{{ form.summary.data or '' }}</textarea>
+      <p class="hint" id="summary-hint">显示在列表和搜索结果中；留空会自动取正文开头。</p>
+    </div>
+
+    <div class="editor" id="editor" data-preview-url="{{ url_for('admin.preview_fragment') }}"{% if article %} data-image-url="{{ url_for('admin.article_image_upload', article_id=article.id) }}"{% endif %}>
+      <div class="editor-tabs" role="tablist" aria-label="编辑或预览">
+        <button type="button" role="tab" id="tab-edit" aria-controls="pane-edit" aria-selected="true" class="tab is-active">编辑</button>
+        <button type="button" role="tab" id="tab-preview" aria-controls="pane-preview" aria-selected="false" class="tab">预览</button>
+      </div>
+      <div class="editor-panes">
+        <div class="pane" id="pane-edit" role="tabpanel" aria-labelledby="tab-edit">
+          <div class="md-toolbar" id="md-toolbar" role="toolbar" aria-label="格式工具栏" aria-controls="body_markdown">
+            <button type="button" data-md="bold" title="加粗（Ctrl+B）"><strong>加粗</strong></button>
+            <button type="button" data-md="italic" title="斜体（Ctrl+I）"><em>斜体</em></button>
+            <button type="button" data-md="strike" title="删除线"><s>删除线</s></button>
+            <button type="button" data-md="code" title="行内代码"><code>代码</code></button>
+            <button type="button" data-md="codeblock" title="代码块（可在 ``` 后面写语言名，如 python、sql）">代码块</button>
+            <button type="button" data-md="link" title="链接（Ctrl+K）">链接</button>
+            <span class="md-sep" aria-hidden="true"></span>
+            <button type="button" data-md="mark" title="荧光笔：选中文字再点（再点一次取消）"><mark>荧光笔</mark></button>
+            <select id="md-hl" aria-label="荧光笔颜色（先选中文字）" title="换荧光笔颜色：先选中文字">
+              <option value="">荧光色…</option><option>黄</option><option>绿</option><option>蓝</option><option>红</option><option>粉</option><option>紫</option><option>橙</option>
+            </select>
+            <select id="md-color" aria-label="文字颜色（先选中文字）" title="文字变色：先选中文字">
+              <option value="">文字色…</option><option>红</option><option>绿</option><option>蓝</option><option>橙</option><option>紫</option><option>灰</option>
+            </select>
+            <select id="md-callout" aria-label="插入提示框" title="插入彩色提示框；选中文字则放进框里">
+              <option value="">提示框…</option><option>提示</option><option>注意</option><option>警告</option><option>危险</option><option>成功</option>
+            </select>
+            <span class="md-sep" aria-hidden="true"></span>
+            <button type="button" data-md="outdent" title="减少缩进（Shift+Tab）">⇤ 减缩进</button>
+            <button type="button" data-md="indent" title="增加缩进（Tab）：给所在句子/段落缩进一级，最多 6 级">缩进 ⇥</button>
+            <span class="md-sep" aria-hidden="true"></span>
+            <button type="button" data-md="heading" title="标题（连续点击在 ## / ### / #### 之间切换）">标题</button>
+            <button type="button" data-md="quote" title="引用">引用</button>
+            <button type="button" data-md="ul" title="无序列表">列表</button>
+            <button type="button" data-md="ol" title="有序列表">编号</button>
+            <button type="button" data-md="task" title="任务列表">任务</button>
+            <span class="md-sep" aria-hidden="true"></span>
+            <button type="button" data-md="table" title="插入表格">表格</button>
+            <button type="button" data-md="hr" title="分隔线">分隔线</button>
+            <button type="button" data-md="br" title="强制换行：在光标处插入 &lt;br&gt;（表格单元格里不能按回车，用它换行）">换行</button>
+            <button type="button" data-md="image" title="上传图片并插入（也可以直接粘贴或拖入）">图片</button>
+            <input type="file" id="md-image-input" accept="image/png,image/jpeg,image/webp" multiple hidden>
+          </div>
+          <label class="visually-hidden" for="body_markdown">正文（Markdown）</label>
+          <textarea id="body_markdown" name="body_markdown" spellcheck="false" aria-describedby="body-hint">{{ form.body_markdown.data or '' }}</textarea>
+          <p class="hint" id="body-hint">支持 Markdown 标题、列表、引用、表格、代码块和图片；回车即换行，空一行分段。{% if article %}<strong>可以直接在正文里粘贴截图（Ctrl+V）或把图片文件拖进来</strong>，图片会在光标处上传并插入。{% else %}新文章先保存一次，之后就可以直接粘贴或拖入图片。{% endif %}不支持原始 HTML，危险链接会被自动禁用。</p>
+          <p class="muted small" id="paste-status" role="status" aria-live="polite"></p>
+          <details class="md-help">
+            <summary>Markdown 写法速查</summary>
+            <table class="data-table">
+              <thead><tr><th scope="col">想要的效果</th><th scope="col">这样写</th></tr></thead>
+              <tbody>
+                <tr><td data-label="效果">标题（1~6 级）</td><td data-label="写法"><code># 一级标题</code>　<code>## 二级标题</code>　<code>### 三级标题</code></td></tr>
+                <tr><td data-label="效果">加粗 / 斜体 / 删除线</td><td data-label="写法"><code>**加粗**</code>　<code>*斜体*</code>　<code>~~删除线~~</code></td></tr>
+                <tr><td data-label="效果">行内代码</td><td data-label="写法"><code>`SELECT * FROM t`</code>；代码里含反引号时用双反引号包住：<code>`` a`b ``</code></td></tr>
+                <tr><td data-label="效果">代码块（带高亮）</td><td data-label="写法">三个反引号开头，后面写语言名，如 <code>```sql</code>，最后一行再写三个反引号结束</td></tr>
+                <tr><td data-label="效果">链接 / 直接贴网址</td><td data-label="写法"><code>[文字](https://example.com)</code>；直接贴 <code>https://…</code> 也会自动变成链接</td></tr>
+                <tr><td data-label="效果">无序 / 有序列表</td><td data-label="写法"><code>- 项目</code>　<code>1. 项目</code>；缩进两个空格就是下一级；回车会自动续写，空项再回车结束列表</td></tr>
+                <tr><td data-label="效果">任务列表</td><td data-label="写法"><code>- [ ] 待办</code>　<code>- [x] 已完成</code></td></tr>
+                <tr><td data-label="效果">引用</td><td data-label="写法"><code>&gt; 引用的文字</code></td></tr>
+                <tr><td data-label="效果">表格</td><td data-label="写法"><code>| 列1 | 列2 |</code> 换行 <code>| --- | --- |</code> 换行 <code>| 内容 | 内容 |</code>；分隔行里 <code>:---</code> 左对齐、<code>:---:</code> 居中、<code>---:</code> 右对齐；单元格内容里要写竖线用 <code>\|</code></td></tr>
+                <tr><td data-label="效果">脚注</td><td data-label="写法">正文里写 <code>文字[^1]</code>，另起一行写 <code>[^1]: 脚注内容</code></td></tr>
+                <tr><td data-label="效果">荧光笔（高亮）</td><td data-label="写法"><code>==重点==</code> 是黄底；换颜色：<code>==红:重点==</code>（可用 黄、绿、蓝、红、粉、紫、橙）</td></tr>
+                <tr><td data-label="效果">彩色文字</td><td data-label="写法"><code>{红:文字}</code>（可用 红、绿、蓝、橙、紫、灰）；冒号用中文的 <code>：</code> 也行</td></tr>
+                <tr><td data-label="效果">彩色提示框</td><td data-label="写法">一行 <code>::: 警告</code> 开头，中间写内容（可含列表、代码、加粗），最后一行写 <code>:::</code>。类型：提示、注意、警告、危险、成功；类型后面可以加自己的标题，如 <code>::: 警告 先备份再操作</code></td></tr>
+                <tr><td data-label="效果">换行与分段</td><td data-label="写法">按一次回车就是换行；<strong>空一行</strong>是分段（段与段之间留间距）。在一行中间需要换行时写 <code>&lt;br&gt;</code>（工具栏“换行”按钮），<strong>表格单元格</strong>里不能按回车，就用它：<code>| 第一行&lt;br&gt;第二行 | 内容 |</code></td></tr>
+                <tr><td data-label="效果">分隔线</td><td data-label="写法"><code>---</code></td></tr>
+                <tr><td data-label="效果">图片</td><td data-label="写法">直接粘贴（Ctrl+V）或拖入图片；也可以用工具栏的“图片”</td></tr>
+                <tr><td data-label="效果">不支持</td><td data-label="写法">直接写 HTML 标签（如 <code>&lt;kbd&gt;</code>、<code>&lt;div&gt;</code>，只有 <code>&lt;br&gt;</code> 例外）会被当作普通文字；数学公式、表情简码（<code>:smile:</code>）、上下标暂不支持；颜色只能用上面列出的几种，不能写任意色值；外部网站的图片不会显示，请上传</td></tr>
+              </tbody>
+            </table>
+          </details>
+        </div>
+        <div class="pane" id="pane-preview" role="tabpanel" aria-labelledby="tab-preview" hidden>
+          <div class="prose preview-surface" id="preview-surface" aria-live="polite"><p class="muted">预览会在这里显示。</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="action-row">
+      <button class="button primary" type="submit">保存</button>
+      <span class="muted small" id="dirty-note" hidden>有未保存的修改</span>
+    </div>
+  </fieldset>
+</form>
+
+{% if article %}
+<section class="panel" aria-labelledby="images-title">
+  <h2 id="images-title" class="section-title">文章图片</h2>
+  <form class="upload-inline" id="image-form" method="post" enctype="multipart/form-data" action="{{ url_for('admin.article_image_upload', article_id=article.id) }}">
+    {{ action_form.hidden_tag() }}
+    <div class="field inline">
+      <label for="image-file">上传图片（PNG、JPEG、WebP）</label>
+      <input id="image-file" name="image" type="file" accept="image/png,image/jpeg,image/webp" required>
+    </div>
+    <button class="button" type="submit" id="image-submit">上传</button>
+    <span class="muted small" id="image-status" role="status"></span>
+  </form>
+  <ul class="image-list" id="image-list">
+    {% for img in images %}
+    <li class="image-item" data-markdown="![{{ img.original_name|replace('[', '')|replace(']', '')|replace('(', '')|replace(')', '')|truncate(40, True, '') }}](/media/{{ img.id }})">
+      <img src="{{ url_for('public.media', media_id=img.id) }}" alt="" loading="lazy">
+      <div class="image-meta">
+        <span class="image-name">{{ img.original_name }}</span>
+        <span class="muted small">{{ (img.size_bytes / 1024)|round(0)|int }} KB</span>
+        <div class="row-actions">
+          <button type="button" class="link-button insert-image">插入正文</button>
+          <form method="post" action="{{ url_for('admin.article_image_delete', article_id=article.id, file_id=img.id) }}" class="inline-form">
+            {{ action_form.hidden_tag() }}
+            <button type="submit" class="link-button danger-link">删除</button>
+          </form>
+        </div>
+      </div>
+    </li>
+    {% else %}
+    <li class="muted empty-line" id="image-empty">还没有图片。上传后点击“插入正文”。</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/editor.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}确认删除{% endblock %}
+{% block content %}
+<section class="confirm-card">
+  <h1 class="page-title">确认删除文章</h1>
+  <p>即将永久删除「<strong>{{ article.title }}</strong>」{% if article.is_published %}（当前已发布，删除后公开地址将返回 404）{% endif %}，包括它的原文件和所有图片。<strong>此操作无法撤销。</strong></p>
+  <form method="post" action="{{ url_for('admin.article_delete', article_id=article.id) }}">
+    {{ form.hidden_tag() }}
+    <div class="field check">
+      <input id="confirm_delete" type="checkbox" name="confirm_delete" value="yes" required>
+      <label for="confirm_delete">我确认要永久删除这篇文章</label>
+    </div>
+    <div class="action-row">
+      <button class="button danger" type="submit">永久删除</button>
+      <a class="button" href="{{ url_for('admin.article_edit', article_id=article.id) }}">取消</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

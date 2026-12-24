@@ -1,0 +1,36 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}导入文件{% endblock %}
+{% block content %}
+<h1 class="page-title">导入文件</h1>
+<p class="lead">上传 Word、PDF 或 Markdown，转换为草稿。转换完成后不会自动公开，需要你预览修订后手动发布。</p>
+
+<form method="post" action="{{ url_for('admin.import_create') }}" enctype="multipart/form-data" class="upload-form" novalidate>
+  {{ action_form.hidden_tag() }}
+  <div class="field">
+    <label for="document">文档文件</label>
+    <input id="document" name="document" type="file" required accept=".docx,.pdf,.md,.markdown" aria-describedby="doc-hint">
+    <p class="hint" id="doc-hint">支持 .docx、.pdf（需有文字层）、.md；单个文件不超过 {{ limits.doc }}，PDF 最多 {{ limits.pages }} 页。旧版 .doc 请先另存为 .docx。</p>
+  </div>
+  <div class="field">
+    <label for="images">附加图片（仅 Markdown 需要）</label>
+    <input id="images" name="images" type="file" multiple accept="image/png,image/jpeg,image/webp" aria-describedby="img-hint">
+    <p class="hint" id="img-hint">Markdown 中引用的本地图片请在这里一并选择，按文件名匹配；支持 PNG、JPEG、WebP，单张不超过 {{ limits.image }}，最多 {{ limits.images }} 张，不能有同名文件。</p>
+  </div>
+  <div class="field">
+    <label for="category_id">分类（可选）</label>
+    <select id="category_id" name="category_id">
+      <option value="0">未分类</option>
+      {% for cid, path in categories %}<option value="{{ cid }}">{{ path }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="action-row">
+    <button class="button primary" type="submit">上传并转换</button>
+    <a class="button" href="{{ url_for('admin.articles') }}">取消</a>
+  </div>
+</form>
+
+<section class="panel">
+  <h2 class="section-title">导入说明</h2>
+  <p>不会下载或抓取 Markdown 中的外部图片，也不会读取服务器本地路径。扫描版 PDF 暂不支持自动识别文字（OCR）。转换结果可能与原文排版不完全一致，请预览核对后再发布。</p>
+</section>
+{% endblock %}

@@ -1,0 +1,21 @@
+{# 文章目录式列表：标题、所在分类、日期（中间用点线连起来），摘要，标签。nodes：分类 id → 节点。 #}
+{% macro article_rows(items, excerpts=None, nodes=None) %}
+<ul class="contents">
+  {% for item in items %}
+  <li class="entry">
+    {% set node = (nodes or {}).get(item.category_id) %}
+    <div class="entry-line">
+      <a class="entry-title" href="{{ url_for('public.article', slug=item.slug) }}">{{ item.title }}</a>
+      {% if node %}<a class="where" href="{{ url_for('public.index', category=node.slug) }}" title="{{ node.path }}">{{ node.name }}</a>{% endif %}
+      <span class="leader" aria-hidden="true"></span>
+      <time datetime="{{ item.published_at.strftime('%Y-%m-%d') if item.published_at else '' }}">{{ (item.published_at or item.updated_at)|local_dt('%Y-%m-%d') }}</time>
+    </div>
+    {% set snippet = (excerpts or {}).get(item.id) or item.summary %}
+    {% if snippet %}<p class="gist">{{ snippet }}</p>{% endif %}
+    {% if item.tags %}
+    <ul class="tags" aria-label="标签">{% for t in item.tags %}<li><a href="{{ url_for('public.tag', tag_id=t.id) }}">{{ t.name }}</a></li>{% endfor %}</ul>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}

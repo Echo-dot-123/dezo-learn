@@ -1,0 +1,35 @@
+[Unit]
+Description=study-dezo import worker (文件转换，每次转换在独立子进程中运行)
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=studydezo
+Group=studydezo
+WorkingDirectory=/opt/study-dezo/app
+EnvironmentFile=/etc/study-dezo/env
+# 第一版只运行一个 worker。
+ExecStart=/opt/study-dezo/venv/bin/flask --app wsgi:app import-worker
+Restart=on-failure
+RestartSec=5
+# 给正在进行的转换留出收尾时间（应用收到 SIGTERM 会处理完当前任务再退出）
+TimeoutStopSec=150
+
+# 资源约束：转换不得拖垮 web 与数据库。按服务器内存调整。
+MemoryMax=1536M
+TasksMax=128
+CPUQuota=100%
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/study-dezo
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

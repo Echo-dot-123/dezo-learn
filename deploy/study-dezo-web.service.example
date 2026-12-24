@@ -1,0 +1,30 @@
+[Unit]
+Description=study-dezo web (Gunicorn)
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=studydezo
+Group=studydezo
+WorkingDirectory=/opt/study-dezo/app
+EnvironmentFile=/etc/study-dezo/env
+# 绑定本机回环地址，由 Nginx 对外；2 个 worker 为起点，按内存与压测调整。
+ExecStart=/opt/study-dezo/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 --timeout 60 \
+  --access-logfile - --error-logfile - wsgi:app
+Restart=on-failure
+RestartSec=3
+
+# 加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/study-dezo
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

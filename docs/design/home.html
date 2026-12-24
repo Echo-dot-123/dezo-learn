@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="个人学习笔记：Linux、MySQL、Shell 与监控的运维实践记录。">
+<title>学习笔记</title>
+<link rel="stylesheet" href="./site.css">
+</head>
+<body>
+<a class="visually-hidden skip-link" href="#main">跳到正文</a>
+<header class="site-head">
+  <div class="container">
+    <a class="wordmark" href="./home.html">学习笔记</a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="./home.html" aria-current="page">首页</a>
+      <a href="./home.html#shelf">分类</a>
+      <a href="#">标签</a>
+      <a href="#">搜索</a>
+    </nav>
+  </div>
+</header>
+<main class="container" id="main">
+  <section class="opening" aria-labelledby="home-title">
+    <div class="opening-text">
+      <h1 id="home-title">学习笔记</h1>
+      <p class="lead">把做过的运维写成能照着做的笔记。</p>
+      <form class="search" role="search" action="#">
+        <label class="visually-hidden" for="q">搜索笔记</label>
+        <input id="q" name="q" type="search" placeholder="标题、摘要或正文" maxlength="100">
+        <button type="submit">搜索笔记</button>
+      </form>
+    </div>
+    <nav class="shelf" id="shelf" aria-label="按分类浏览">
+  <ul class="shelf-books">
+    <li><a class="book" style="--h:264px;--c:var(--color-spine-all)" href="./category.html" aria-label="全部，12 篇"><span class="book-title">全部</span><span class="book-count num" aria-hidden="true">12</span></a></li>
+    <li><a class="book" style="--h:220px;--c:var(--color-spine-1)" href="./category.html" aria-label="Linux学习笔记，3 篇"><span class="book-title">Linux学习笔记</span><span class="book-count num" aria-hidden="true">3</span></a></li>
+    <li><a class="book" style="--h:220px;--c:var(--color-spine-2)" href="./category.html" aria-label="MySql 学习笔记，4 篇"><span class="book-title">MySql 学习笔记</span><span class="book-count num" aria-hidden="true">4</span></a></li>
+    <li><a class="book" style="--h:252px;--c:var(--color-spine-3)" href="./category.html" aria-label="Shell编程及自动化，2 篇"><span class="book-title">Shell编程及自动化</span><span class="book-count num" aria-hidden="true">2</span></a></li>
+    <li><a class="book" style="--h:204px;--c:var(--color-spine-4)" href="./category.html" aria-label="监控部署test，2 篇"><span class="book-title">监控部署test</span><span class="book-count num" aria-hidden="true">2</span></a></li>
+    <li><a class="book" style="--h:144px;--c:var(--color-spine-5)" href="./category.html" aria-label="case，2 篇"><span class="book-title">case</span><span class="book-count num" aria-hidden="true">2</span></a></li>
+  </ul>
+  <div class="shelf-plank" aria-hidden="true"></div>
+</nav>
+  </section>
+  <div class="columns">
+    <section aria-labelledby="latest-title">
+      <h2 class="section-title" id="latest-title">最新文章</h2>
+      <ul class="toc">
+  <li>
+    <div class="toc-line"><a href="#">MyCat 双主双从（M-M-S-S）读写分离集群实验手册</a><span class="where">集群与代理技术</span><span class="leader" aria-hidden="true"></span><time datetime="2026-11-26">2026-11-26</time></div>
+    <p class="gist">用五台机器搭一套 MySQL 双主双从加 MyCat 读写分离，含拓扑、参数、验证与排错。</p>
+    <ul class="tags" aria-label="标签"><li><a href="#">MySQL</a></li><li><a href="#">读写分离</a></li><li><a href="#">运维</a></li></ul>
+  </li>
+  <li>
+    <div class="toc-line"><a href="#">Prometheus + Grafana 监控 Docker 容器</a><span class="where">监控部署test</span><span class="leader" aria-hidden="true"></span><time datetime="2026-12-02">2026-12-02</time></div>
+    <p class="gist">用 cAdvisor 与 Node Exporter 采集容器指标，在 Grafana 里搭监控面板。</p>
+    <ul class="tags" aria-label="标签"><li><a href="#">Prometheus</a></li><li><a href="#">Grafana</a></li><li><a href="#">Docker</a></li></ul>
+  </li>
+  <li>
+    <div class="toc-line"><a href="#">shell 脚本入门</a><span class="where">Shell编程及自动化</span><span class="leader" aria-hidden="true"></span><time datetime="2026-11-25">2026-11-25</time></div>
+    <p class="gist">从变量、管道到判断和循环，写运维脚本前必须会的几件事。</p>
+    <ul class="tags" aria-label="标签"><li><a href="#">shell</a></li><li><a href="#">Linux</a></li></ul>
+  </li>
+  <li>
+    <div class="toc-line"><a href="#">Linux 软件 RAID 方案：mdadm 命令</a><span class="where">Linux学习笔记</span><span class="leader" aria-hidden="true"></span><time datetime="2026-11-20">2026-11-20</time></div>
+    <p class="gist">创建、查看、替换、重建软件 RAID 的常用命令和几处容易踩的坑。</p>
+    <ul class="tags" aria-label="标签"><li><a href="#">Linux</a></li><li><a href="#">RAID</a></li></ul>
+  </li>
+</ul>
+    </section>
+    <aside aria-label="侧栏">
+      <section class="aside-block"><h3>热门文章</h3>
+  <ol class="ranked">
+    <li><a href="#">Prometheus + Grafana 监控 Docker 容器</a></li>
+    <li><a href="#">MyCat 双主双从（M-M-S-S）读写分离集群实验手册</a></li>
+    <li><a href="#">Linux 软件 RAID 方案：mdadm 命令</a></li>
+  </ol></section>
+      <section class="aside-block"><h3>标签</h3>
+  <ul class="tags"><li><a href="#">运维</a></li><li><a href="#">MySQL</a></li><li><a href="#">Linux</a></li><li><a href="#">shell</a></li><li><a href="#">Prometheus</a></li><li><a href="#">Grafana</a></li><li><a href="#">读写分离</a></li></ul></section>
+    </aside>
+  </div>
+</main>
+<footer class="site-foot">
+  <div class="container">
+    <ul class="foot-links" aria-label="友情链接">
+      <li><a href="#">正则表达式可视化工具</a></li>
+      <li><a href="#">数据结构可视化工具</a></li>
+    </ul>
+    <p class="foot-note">学习笔记，内容仅供阅读。总访问 <span class="num">18,432</span> 人次，今日访客 <span class="num">24</span> 人，当前在线 <span class="num">3</span> 人。</p>
+  </div>
+</footer>
+</body>
+</html>

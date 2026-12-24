@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import pagination %}
+{% from "_article_rows.html" import article_rows %}
+{% block title %}{% if q %}搜索「{{ q }}」 · {% endif %}{{ site_name }}{% endblock %}
+{% block content %}
+<section class="page-head" aria-labelledby="search-title">
+  <h1 id="search-title" class="page-heading">搜索笔记</h1>
+  <form class="search" action="{{ url_for('public.search') }}" method="get" role="search">
+    <label for="search-q" class="visually-hidden">关键词</label>
+    <input id="search-q" type="search" name="q" value="{{ q }}" maxlength="100" placeholder="多个关键词用空格分隔" autofocus>
+    {% if category %}<input type="hidden" name="category" value="{{ category.slug }}">{% endif %}
+    <button type="submit">搜索</button>
+  </form>
+  {% if category %}<p class="scope">只在「{{ category.name }}」里找。<a href="{{ url_for('public.search', q=q) }}">改为搜索全部</a></p>{% endif %}
+</section>
+
+<section class="search-results" aria-live="polite">
+  {% if not has_terms %}
+    <div class="empty-state"><p class="empty-title">输入关键词开始搜索</p><p>会在已发布笔记的标题、摘要和正文中查找，多个关键词需同时出现。</p></div>
+  {% elif result.items %}
+    <p class="result-count">找到 {{ result.total }} 篇与「{{ q }}」相关的笔记</p>
+    {{ article_rows(result.items, excerpts, nodes) }}
+    {{ pagination(result, 'public.search', {'q': q, 'category': category.slug} if category else {'q': q}) }}
+  {% else %}
+    <div class="empty-state"><p class="empty-title">没有找到与「{{ q }}」相关的笔记</p><p>换个关键词试试，或者<a href="{{ url_for('public.index') }}">回到首页</a>。</p></div>
+  {% endif %}
+</section>
+{% endblock %}

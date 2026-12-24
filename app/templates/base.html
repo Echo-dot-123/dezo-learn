@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block csrf_meta %}{% endblock %}
+  <title>{% block title %}{{ site_name }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ site_description }}{% endblock %}">
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="{% block body_class %}public{% endblock %}">
+  <a class="skip-link" href="#main">跳到正文</a>
+  {% block header %}
+  {% set on_index = request.endpoint == 'public.index' %}
+  <header class="site-head">
+    <div class="container">
+      <a class="wordmark" href="{{ url_for('public.index') }}">{{ site_name }}</a>
+      <nav id="site-nav" class="site-nav" aria-label="主导航">
+        <a href="{{ url_for('public.index') }}" {% if on_index and not request.args.get('category') %}aria-current="page"{% endif %}>首页</a>
+        <a href="{{ url_for('public.index', _anchor='shelf') }}" {% if on_index and request.args.get('category') %}aria-current="page"{% endif %}>分类</a>
+        <a href="{{ url_for('public.tag_index') }}" {% if request.endpoint in ('public.tag_index', 'public.tag') %}aria-current="page"{% endif %}>标签</a>
+        <a href="{{ url_for('public.search') }}" {% if request.endpoint == 'public.search' %}aria-current="page"{% endif %}>搜索</a>
+      </nav>
+    </div>
+  </header>
+  {% endblock %}
+  <main id="main" class="{% block main_class %}container{% endblock %}">
+    {% include "_flash.html" %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block footer %}
+  <footer class="site-foot">
+    <div class="container">
+      {% set links = friend_links() %}
+      {% if links %}
+      <p class="footer-links"><span>友情链接</span>{% for l in links %}<a href="{{ l.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ l.title }}</a>{% endfor %}</p>
+      {% endif %}
+      <p class="foot-note">{{ site_name }}，个人学习笔记，内容仅供阅读。</p>
+      {% set st = site_stats() %}
+      {% if st %}
+      <p class="foot-note site-stats" id="site-stats" data-ping-url="{{ url_for('public.stats_ping') }}" aria-label="访问统计">
+        <span>总访问量：<b data-stat="total_visits">{{ '{:,}'.format(st.total_visits) }}</b> 人次</span>
+        <span>今日访客：<b data-stat="today">{{ '{:,}'.format(st.today) }}</b> 人</span>
+        <span>当前在线：<b data-stat="online">{{ '{:,}'.format(st.online) }}</b> 人</span>
+      </p>
+      {% endif %}
+    </div>
+  </footer>
+  {% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

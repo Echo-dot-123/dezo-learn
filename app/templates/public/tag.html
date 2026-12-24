@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import pagination %}
+{% from "_article_rows.html" import article_rows %}
+{% block title %}标签：{{ tag.name }} · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="page-head" aria-labelledby="list-title">
+  <nav aria-label="位置">
+    <ol class="crumbs">
+      <li><a href="{{ url_for('public.index') }}">首页</a></li>
+      <li><a href="{{ url_for('public.tag_index') }}">标签</a></li>
+      <li><span aria-current="page">{{ tag.name }}</span></li>
+    </ol>
+  </nav>
+  <h1 id="list-title" class="page-heading">标签：{{ tag.name }}</h1>
+  <p class="result-count">共 {{ result.total }} 篇文章</p>
+</section>
+<section aria-label="文章列表">
+  {{ article_rows(result.items, none, nodes) }}
+  {{ pagination(result, 'public.tag', {'tag_id': tag.id}) }}
+</section>
+{% endblock %}

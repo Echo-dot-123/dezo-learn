@@ -1,0 +1,67 @@
+# study-dezo Nginx 示例（HTTPS 终止在 Nginx，反向代理到本机 Gunicorn）
+# 使用前替换 notes.example.com、证书路径、应用目录；证书可用 certbot / 云厂商证书。
+# 注意：绝不要把私有存储目录（如 /var/lib/study-dezo）配置成 alias 或 root。
+
+limit_req_zone $binary_remote_addr zone=dezo_login:10m rate=10r/m;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name notes.example.com;
+    # ACME 校验路径（如使用 certbot webroot）
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    # Nginx 1.25.1+ 推荐改写为：listen 443 ssl; + 单独一行 http2 on;（旧版本不认 http2 on;，如 Ubuntu 22.04/24.04 自带版本）
+    server_name notes.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/notes.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/notes.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:SSL:10m;
+
+    server_tokens off;
+
+    # 上传上限略高于应用对“单次请求”的总上限：20MiB 文档 + 最多 20 张 × 5MiB 图片 + 余量 ≈ 121MiB。
+    # 若调低 MAX_DOCUMENT_BYTES / MAX_IMAGE_BYTES / MAX_IMAGES_PER_IMPORT，请同步调小这里。
+    # 应用仍会逐个文件校验大小，Nginx 这一层只是第一道粗筛。
+    client_max_body_size 125m;
+    client_body_timeout 120s;
+    proxy_read_timeout 60s;
+    proxy_send_timeout 120s;
+
+    # 仅直接提供代码中的静态资源（CSS/JS）。
+    location /static/ {
+        alias /opt/study-dezo/app/app/static/;
+        expires 7d;
+        add_header Cache-Control "public";
+        add_header X-Content-Type-Options nosniff;
+    }
+
+    # 登录接口额外限速（应用内另有基于数据库的失败次数限速）
+    location = /admin/login {
+        limit_req zone=dezo_login burst=10 nodelay;
+        include /etc/nginx/study-dezo-proxy.conf;
+    }
+
+    # 其余全部交给应用：包括 /media/（需权限检查，不要缓存）
+    location / {
+        include /etc/nginx/study-dezo-proxy.conf;
+    }
+}
+
+# ---- /etc/nginx/study-dezo-proxy.conf 内容 ----
+# proxy_pass http://127.0.0.1:8000;
+# proxy_set_header Host              $http_host;        # 保留客户端请求里的端口；用 $host 会丢端口，
+#                                                       # 在非 443 端口或 SSH 隧道下 HTTPS 登录会因 CSRF 同源检查返回 400
+# proxy_set_header X-Real-IP         $remote_addr;
+# proxy_set_header X-Forwarded-For   $remote_addr;      # 用 $remote_addr 覆盖客户端传入的值，防伪造
+# proxy_set_header X-Forwarded-Proto $scheme;
+# proxy_set_header X-Forwarded-Host  $http_host;
+# proxy_redirect off;
+# 对应用环境变量设置 TRUSTED_PROXY_COUNT=1，应用只信任这一层代理头。

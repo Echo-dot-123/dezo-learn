@@ -1,0 +1,52 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}概览{% endblock %}
+{% block content %}
+<h1 class="page-title">概览</h1>
+<div class="stat-row">
+  <a class="stat" href="{{ url_for('admin.articles', status='published') }}"><span class="stat-num">{{ stats.published }}</span><span class="stat-label">已发布</span></a>
+  <a class="stat" href="{{ url_for('admin.articles', status='draft') }}"><span class="stat-num">{{ stats.drafts }}</span><span class="stat-label">草稿</span></a>
+  <a class="stat" href="{{ url_for('admin.articles', status='importing') }}"><span class="stat-num">{{ stats.importing }}</span><span class="stat-label">导入中</span></a>
+  <a class="stat {% if stats.failed %}stat-alert{% endif %}" href="{{ url_for('admin.articles', status='failed') }}"><span class="stat-num">{{ stats.failed }}</span><span class="stat-label">导入失败</span></a>
+</div>
+{% if visit_stats %}
+<h2 class="section-title">访问统计</h2>
+<div class="stat-row">
+  <div class="stat"><span class="stat-num">{{ visit_stats.online }}</span><span class="stat-label">当前在线（最近 5 分钟）</span></div>
+  <div class="stat"><span class="stat-num">{{ visit_stats.today }}</span><span class="stat-label">今日访客</span></div>
+  <div class="stat"><span class="stat-num">{{ '{:,}'.format(visit_stats.total_visits) }}</span><span class="stat-label">累计访问（人次）</span></div>
+  <div class="stat"><span class="stat-num">{{ '{:,}'.format(visit_stats.total_page_views) }}</span><span class="stat-label">累计页面浏览</span></div>
+</div>
+{% if visit_days %}
+<table class="data-table">
+  <thead><tr><th scope="col">日期</th><th scope="col">访客</th><th scope="col">访问（人次）</th><th scope="col">页面浏览</th></tr></thead>
+  <tbody>
+  {% for d in visit_days %}
+  <tr><td data-label="日期">{{ d.day.strftime('%Y-%m-%d') }}</td><td data-label="访客">{{ d.visitors }}</td><td data-label="访问">{{ d.visits }}</td><td data-label="页面浏览">{{ d.page_views }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted small">访客按“IP + 浏览器”每天去重，只保存哈希，不保存真实 IP；同一访客 30 分钟内反复刷新只算 1 次访问。统计从功能上线当天开始。</p>
+{% endif %}
+{% endif %}
+<div class="action-row">
+  <a class="button primary" href="{{ url_for('admin.import_new') }}">导入文件</a>
+  <a class="button" href="{{ url_for('admin.article_new') }}">新建文章</a>
+</div>
+<h2 class="section-title">最近修改</h2>
+{% if recent %}
+<table class="data-table">
+  <thead><tr><th scope="col">标题</th><th scope="col">状态</th><th scope="col">更新时间</th></tr></thead>
+  <tbody>
+  {% for a in recent %}
+  <tr>
+    <td data-label="标题"><a href="{{ url_for('admin.article_edit', article_id=a.id) }}">{{ a.title }}</a></td>
+    <td data-label="状态">{% include "admin/_status.html" %}</td>
+    <td data-label="更新时间">{{ a.updated_at|local_dt }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state"><p class="empty-title">还没有文章</p><p>导入一份 Word、PDF 或 Markdown 文档，或直接新建文章。</p></div>
+{% endif %}
+{% endblock %}

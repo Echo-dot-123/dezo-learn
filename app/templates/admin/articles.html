@@ -1,0 +1,54 @@
+{% extends "admin/base.html" %}
+{% from "_pagination.html" import pagination %}
+{% block admin_title %}文章{% endblock %}
+{% block content %}
+<div class="title-row">
+  <h1 class="page-title">文章</h1>
+  <div class="action-row">
+    <a class="button primary" href="{{ url_for('admin.import_new') }}">导入文件</a>
+    <a class="button" href="{{ url_for('admin.article_new') }}">新建文章</a>
+  </div>
+</div>
+<form class="filter-row" method="get" action="{{ url_for('admin.articles') }}">
+  <div class="field inline">
+    <label for="f-status">状态</label>
+    <select id="f-status" name="status">
+      <option value="">全部</option>
+      <option value="draft" {% if status == 'draft' %}selected{% endif %}>草稿</option>
+      <option value="published" {% if status == 'published' %}selected{% endif %}>已发布</option>
+      <option value="importing" {% if status == 'importing' %}selected{% endif %}>导入中</option>
+      <option value="failed" {% if status == 'failed' %}selected{% endif %}>导入失败</option>
+    </select>
+  </div>
+  <div class="field inline">
+    <label for="f-q">标题</label>
+    <input id="f-q" name="q" type="search" value="{{ q }}" maxlength="100" placeholder="按标题筛选">
+  </div>
+  <button class="button" type="submit">筛选</button>
+</form>
+{% if result.items %}
+<table class="data-table">
+  <thead><tr><th scope="col">标题</th><th scope="col">分类</th><th scope="col">标签</th><th scope="col">人气</th><th scope="col">状态</th><th scope="col">更新时间</th><th scope="col">操作</th></tr></thead>
+  <tbody>
+  {% for a in result.items %}
+  <tr>
+    <td data-label="标题"><a href="{{ url_for('admin.article_edit', article_id=a.id) }}">{{ a.title }}</a></td>
+    <td data-label="分类">{{ cat_paths.get(a.category_id, '未分类') if a.category_id else '未分类' }}</td>
+    <td data-label="标签">{% for t in a.tags %}<span class="badge">{{ t.name }}</span> {% else %}<span class="muted">—</span>{% endfor %}</td>
+    <td data-label="人气">{{ a.view_count }}</td>
+    <td data-label="状态">{% include "admin/_status.html" %}</td>
+    <td data-label="更新时间">{{ a.updated_at|local_dt }}</td>
+    <td data-label="操作" class="row-actions">
+      <a href="{{ url_for('admin.article_edit', article_id=a.id) }}">编辑</a>
+      <a href="{{ url_for('admin.article_preview', article_id=a.id) }}">预览</a>
+      <a class="danger-link" href="{{ url_for('admin.article_delete', article_id=a.id) }}">删除</a>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{{ pagination(result, 'admin.articles', {'status': status, 'q': q}) }}
+{% else %}
+<div class="empty-state"><p class="empty-title">没有符合条件的文章</p><p>调整筛选条件，或<a href="{{ url_for('admin.import_new') }}">导入一份文件</a>。</p></div>
+{% endif %}
+{% endblock %}

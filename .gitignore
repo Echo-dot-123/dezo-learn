@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# 本地私密配置与运行数据（绝不提交）
+.env
+.env.*
+!.env.example
+instance/
+var/
+*.sql
+*.sql.gz
+*.tar.gz
+*.tgz
+backups/
+snapshots/
+
+# 编辑器 / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,55 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}导入状态{% endblock %}
+{% block content %}
+<h1 class="page-title">导入状态</h1>
+<section class="panel" id="job-panel" data-status="{{ job.status }}" data-poll-url="{{ url_for('admin.import_status', job_id=job.id, format='json') }}">
+  <dl class="facts">
+    <dt>文件</dt><dd>{{ job.source_file.original_name if job.source_file else '（原文件已不存在）' }}</dd>
+    <dt>格式</dt><dd>{{ {'md': 'Markdown', 'docx': 'Word (.docx)', 'pdf': 'PDF'}.get(job.source_format, job.source_format) }}</dd>
+    <dt>状态</dt>
+    <dd id="job-status">
+      {% if job.status == 'queued' %}<span class="badge badge-busy">排队中</span> 等待转换 worker 领取
+      {% elif job.status == 'processing' %}<span class="badge badge-busy">转换中</span> 正在转换，请稍候
+      {% elif job.status == 'succeeded' %}<span class="badge badge-ok">已完成</span>
+      {% else %}<span class="badge badge-error">失败</span>{% endif %}
+    </dd>
+    <dt>尝试次数</dt><dd>{{ job.attempt_count }}</dd>
+  </dl>
+  <noscript>{% if job.is_active %}<p class="muted">页面不会自动刷新，请手动刷新查看进度。</p>{% endif %}</noscript>
+  {% if job.is_active %}
+  <p class="muted small" id="busy-note" role="status">此页面会自动更新。如果长时间停留在“排队中”，请确认 <code>flask --app wsgi:app import-worker</code> 正在运行。</p>
+  {% endif %}
+
+  {% if job.status == 'failed' %}
+  <div class="notice notice-error" role="alert">
+    <p><strong>导入失败：</strong>{{ job.safe_error_message or '转换失败。' }}</p>
+    {% if job.error_code == 'ocr_required' %}<p>可先用 OCR 工具把扫描件转换为带文字层的 PDF，再重新上传。</p>{% endif %}
+  </div>
+  <div class="action-row">
+    {% if job.source_file and job.error_code not in ('encrypted_pdf', 'ocr_required', 'corrupt_file', 'not_docx', 'bad_encoding', 'empty_document') %}
+    <form method="post" action="{{ url_for('admin.import_retry', job_id=job.id) }}" class="inline-form">
+      {{ action_form.hidden_tag() }}
+      <button class="button primary" type="submit">重试转换</button>
+    </form>
+    {% endif %}
+    <a class="button" href="{{ url_for('admin.import_new') }}">重新上传</a>
+    <a class="button danger" href="{{ url_for('admin.article_delete', article_id=article.id) }}">删除这个草稿…</a>
+  </div>
+  {% endif %}
+
+  {% if job.status == 'succeeded' %}
+    {% if job.warnings %}
+    <div class="notice notice-info">
+      <p><strong>有 {{ job.warnings|length }} 条转换提示，请核对：</strong></p>
+      <ul class="warning-list">{% for w in job.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+    </div>
+    {% else %}
+    <div class="notice notice-info"><p>没有转换警告。发布前仍建议预览核对。</p></div>
+    {% endif %}
+    <div class="action-row">
+      <a class="button primary" href="{{ url_for('admin.article_edit', article_id=article.id) }}">编辑并预览</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}{% if job.is_active %}<script src="{{ url_for('static', filename='js/import-status.js') }}" defer></script>{% endif %}{% endblock %}

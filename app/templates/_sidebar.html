@@ -1,0 +1,24 @@
+{# 首页右侧栏：热门文章（有阅读记录才显示）和标签。 #}
+{% macro aside_block() %}
+{% set sb = sidebar() %}
+{% if sb.hot or sb.cloud %}
+<aside class="aside" aria-label="侧栏">
+  {% if sb.hot %}
+  <section class="aside-block">
+    <h3>热门文章</h3>
+    <ol class="ranked">
+      {% for a in sb.hot %}<li><a href="{{ url_for('public.article', slug=a.slug) }}">{{ a.title }}</a></li>{% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+  {% if sb.cloud %}
+  <section class="aside-block">
+    <h3>标签</h3>
+    <ul class="tags">
+      {% for t in sb.cloud %}<li><a href="{{ url_for('public.tag', tag_id=t.id) }}" title="{{ t.count }} 篇">{{ t.name }}</a></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</aside>
+{% endif %}
+{% endmacro %}

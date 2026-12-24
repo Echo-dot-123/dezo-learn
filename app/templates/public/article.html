@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }}{% if preview %}（预览）{% endif %} · {{ site_name }}{% endblock %}
+{% block description %}{{ article.summary or site_description }}{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/highlight.css') }}">
+  {% if preview %}<meta name="robots" content="noindex">{% endif %}
+{% endblock %}
+{% block content %}
+{% if preview %}
+<div class="preview-banner" role="note">
+  <strong>管理员预览</strong>
+  <span>这篇文章当前为「{{ '已发布' if article.is_published else '草稿' }}」，此页面仅管理员可见。</span>
+  <a href="{{ url_for('admin.article_edit', article_id=article.id) }}">返回编辑</a>
+</div>
+{% endif %}
+<div class="article-layout">
+  <article class="article" aria-labelledby="article-title">
+    <header class="article-head">
+      {% if cat_node %}<p class="article-category crumbs-inline">{% for a in cat_node.ancestors %}{% if not loop.first %}<span aria-hidden="true">/</span>{% endif %}<a href="{{ url_for('public.index', category=a.slug) }}">{{ a.name }}</a>{% endfor %}</p>{% endif %}
+      <h1 id="article-title" class="article-title">{{ article.title }}</h1>
+      <p class="article-dates">
+        {% if article.published_at %}发布于 <time datetime="{{ article.published_at.strftime('%Y-%m-%d') }}">{{ article.published_at|local_dt('%Y-%m-%d') }}</time>{% else %}尚未发布{% endif %}
+        {% if article.updated_at %}，更新于 <time datetime="{{ article.updated_at.strftime('%Y-%m-%d') }}">{{ article.updated_at|local_dt('%Y-%m-%d %H:%M') }}</time>{% endif %}
+        {% if not preview %}<span class="article-views">· 人气 {{ views if views is defined else article.view_count }}</span>{% endif %}
+      </p>
+      {% if article.tags %}
+      <ul class="tags article-tags" aria-label="标签">{% for t in article.tags %}<li>{% if preview %}<span class="tag">{{ t.name }}</span>{% else %}<a href="{{ url_for('public.tag', tag_id=t.id) }}">{{ t.name }}</a>{% endif %}</li>{% endfor %}</ul>
+      {% endif %}
+    </header>
+    <div class="prose">
+      {% if preview %}{{ preview_html|safe }}{% else %}{{ article.body_html|safe }}{% endif %}
+    </div>
+    <footer class="article-foot"><a href="{{ url_for('public.index') }}">← 返回首页</a></footer>
+  </article>
+
+  {% if toc %}
+  <nav class="toc" aria-label="文章目录">
+    <button class="toc-toggle" type="button" aria-expanded="false" aria-controls="toc-list">目录</button>
+    <p class="toc-title">目录</p>
+    <ol id="toc-list" class="toc-list">
+      {% for item in toc %}
+      <li class="toc-item toc-l{{ item.level }}"><a href="#{{ item.id }}">{{ item.text }}</a></li>
+      {% endfor %}
+    </ol>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

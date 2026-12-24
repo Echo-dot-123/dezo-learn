@@ -1,0 +1,53 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}友情链接{% endblock %}
+{% block content %}
+<h1 class="page-title">友情链接 <span class="muted small">显示在读者页面的页脚</span></h1>
+<p class="lead">只支持 http:// 或 https:// 开头的网址；点击会在新窗口打开。排序数字小的在前。</p>
+
+<form method="post" class="inline-add" action="{{ url_for('admin.links') }}" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="field inline">
+    <label for="link-title">名称</label>
+    <input id="link-title" name="title" type="text" maxlength="60" required value="{{ form.title.data or '' }}">
+  </div>
+  <div class="field inline">
+    <label for="link-url">网址</label>
+    <input id="link-url" name="url" type="text" maxlength="500" required placeholder="https://example.com" value="{{ form.url.data or '' }}">
+  </div>
+  <div class="field inline">
+    <label for="link-sort">排序</label>
+    <input id="link-sort" name="sort_order" type="number" value="0" class="narrow">
+  </div>
+  <button class="button primary" type="submit">添加</button>
+</form>
+{% for error in form.title.errors + form.url.errors %}<p class="field-error"><span class="error-mark">错误</span>{{ error }}</p>{% endfor %}
+
+{% if items %}
+<table class="data-table">
+  <thead><tr><th scope="col">名称</th><th scope="col">网址</th><th scope="col">排序</th><th scope="col">操作</th></tr></thead>
+  <tbody>
+  {% for item in items %}
+  <tr>
+    <td data-label="名称">
+      <form method="post" action="{{ url_for('admin.link_update', link_id=item.id) }}" id="lf{{ item.id }}"></form>
+      <input form="lf{{ item.id }}" type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="visually-hidden" for="lt{{ item.id }}">名称（{{ item.title }}）</label>
+      <input form="lf{{ item.id }}" id="lt{{ item.id }}" name="title" type="text" value="{{ item.title }}" maxlength="60" required>
+    </td>
+    <td data-label="网址"><label class="visually-hidden" for="lu{{ item.id }}">网址（{{ item.title }}）</label><input form="lf{{ item.id }}" id="lu{{ item.id }}" name="url" type="text" value="{{ item.url }}" maxlength="500" required></td>
+    <td data-label="排序"><label class="visually-hidden" for="ls{{ item.id }}">排序（{{ item.title }}）</label><input form="lf{{ item.id }}" id="ls{{ item.id }}" name="sort_order" type="number" value="{{ item.sort_order }}" class="narrow"></td>
+    <td data-label="操作" class="row-actions">
+      <button form="lf{{ item.id }}" class="button small" type="submit">保存</button>
+      <form method="post" action="{{ url_for('admin.link_delete', link_id=item.id) }}" class="inline-form" data-confirm="确定删除「{{ item.title }}」吗？">
+        {{ action_form.hidden_tag() }}
+        <button class="link-button danger-link" type="submit">删除</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state"><p class="empty-title">还没有友情链接</p><p>在上面添加后，会显示在读者页面的页脚。</p></div>
+{% endif %}
+{% endblock %}

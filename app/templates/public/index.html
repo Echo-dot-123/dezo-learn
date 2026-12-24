@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import pagination %}
+{% from "_article_rows.html" import article_rows %}
+{% from "_sidebar.html" import aside_block with context %}
+{% block title %}{% if category %}{{ category.name }} · {% endif %}{{ site_name }}{% endblock %}
+{% block content %}
+{% if category %}
+{# ---------- 分类页：面包屑 + 标题 + 地图 + 目录 + 标签 ---------- #}
+<section class="opening cat-top{% if not cat_map %} is-solo{% endif %}" aria-labelledby="cat-title">
+  <div class="opening-text cat-head">
+    <nav aria-label="分类位置">
+      <ol class="crumbs">
+        <li><a href="{{ url_for('public.index') }}">首页</a></li>
+        {% for a in category.ancestors %}<li>{% if not loop.last %}<a href="{{ url_for('public.index', category=a.slug) }}">{{ a.name }}</a>{% else %}<span aria-current="page">{{ a.name }}</span>{% endif %}</li>{% endfor %}
+      </ol>
+    </nav>
+    <h1 id="cat-title">{{ category.name }}</h1>
+    <p class="lead">共 {{ category.total }} 篇笔记{% if category.children %}，分在 {{ category.children|length }} 个子分类里{% endif %}。</p>
+    {% if category.children %}
+    <div class="sub-list{% if category.children|length > 6 %} is-always{% endif %}" id="sub-list">
+      <h2 class="sub-title">子分类</h2>
+      <ul class="sublist">
+        {% for c in category.children %}<li><a href="{{ url_for('public.index', category=c.slug) }}">{{ c.name }}</a><span class="num">{{ c.total }}</span></li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+  {% if cat_map %}
+  {% set m = cat_map %}
+  <figure class="map">
+    <svg viewBox="0 0 {{ m.width }} {{ m.height }}" role="group" aria-labelledby="map-title"><title id="map-title">{{ category.name }}的分类地图</title>
+      {% for c in m.children %}<line class="edge" x1="{{ m.here_x }}" y1="{{ m.here_y }}" x2="{{ c.x }}" y2="{{ c.y }}"/>{% endfor %}
+      {% for c in m.children %}
+      <a class="node n-child" href="{{ url_for('public.index', category=c.slug) }}" aria-label="{{ c.name }}，{{ c.count }} 篇"><circle cx="{{ c.x }}" cy="{{ c.y }}" r="{{ c.r }}"/><text class="t-count" x="{{ c.x }}" y="{{ c.text_y }}" text-anchor="middle">{{ c.count_text }}</text><text class="t-label" x="{{ c.text_x }}" y="{{ c.text_y }}">{{ c.label }}</text></a>
+      {% endfor %}
+      {% if m.more %}<a class="node n-more" href="#sub-list" aria-label="还有 {{ m.more.hidden }} 个子分类，看下面的列表"><rect x="{{ m.more.x }}" y="{{ m.more.y }}" width="{{ m.more.width }}" height="{{ m.more.height }}" rx="16"/><text class="t-more" x="{{ m.more.text_x }}" y="{{ m.more.text_y }}" text-anchor="middle">还有 {{ m.more.hidden }} 个</text></a>{% endif %}
+      <a class="node n-here" href="{{ url_for('public.index', category=category.slug) }}" aria-current="page" aria-label="{{ category.name }}，当前分类"><circle cx="{{ m.here_x }}" cy="{{ m.here_y }}" r="{{ m.here_r }}"/>{% for line in m.here_lines %}<text class="t-here" x="{{ m.here_x }}" y="{{ m.here_text_ys[loop.index0] }}" text-anchor="middle">{{ line }}</text>{% endfor %}</a>
+      {% set up = m.up %}
+      <a class="node n-up" href="{% if up.slug %}{{ url_for('public.index', category=up.slug) }}{% else %}{{ url_for('public.index', _anchor='shelf') }}{% endif %}" aria-label="回到{{ up.name or '全部分类' }}"><rect x="{{ up.x }}" y="{{ up.y }}" width="{{ up.width }}" height="{{ up.height }}" rx="19"/><text class="t-up" x="{{ up.text_x }}" y="{{ up.text_y }}" text-anchor="middle">{{ up.label }}</text></a>
+    </svg>
+    <figcaption>圆圈越大，文章越多。点击圆圈进入子分类。</figcaption>
+  </figure>
+  {% endif %}
+</section>
+<section aria-labelledby="list-title">
+  <h2 class="list-title" id="list-title">本分类下的文章</h2>
+  {% if result.items %}
+    {{ article_rows(result.items, none, nodes) }}
+    {{ pagination(result, 'public.index', {'category': category.slug}) }}
+  {% else %}
+    <div class="empty-state"><p class="empty-title">「{{ category.name }}」下还没有已发布的笔记</p><p><a href="{{ url_for('public.index') }}">回到首页</a></p></div>
+  {% endif %}
+</section>
+{% if cat_tags %}
+<section class="cat-tags" aria-labelledby="cat-tags-title">
+  <h2 class="visually-hidden" id="cat-tags-title">相关标签</h2>
+  <ul class="tags">{% for t in cat_tags %}<li><a href="{{ url_for('public.tag', tag_id=t.id) }}" title="{{ t.count }} 篇">{{ t.name }}</a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% elif unknown_category %}
+<div class="empty-state"><p class="empty-title">没有这个分类</p><p>分类可能已被删除。<a href="{{ url_for('public.index') }}">回到首页</a></p></div>
+
+{% else %}
+{# ---------- 首页：标题 + 搜索 + 书架；下面是最新文章与右栏 ---------- #}
+<section class="opening" aria-labelledby="home-title">
+  <div class="opening-text">
+    <h1 id="home-title">{{ site_name }}</h1>
+    {% if site_description %}<p class="lead">{{ site_description }}</p>{% endif %}
+    <form class="search" role="search" action="{{ url_for('public.search') }}" method="get">
+      <label class="visually-hidden" for="home-q">搜索笔记</label>
+      <input id="home-q" name="q" type="search" placeholder="标题、摘要或正文" maxlength="100">
+      <button type="submit">搜索笔记</button>
+    </form>
+  </div>
+  <nav class="shelf" id="shelf" aria-label="按分类浏览">
+    <ul class="shelf-books">
+      {% for s in shelf %}
+      <li><a class="book {{ s.height_class }} {{ s.color_class }}" href="{% if s.slug %}{{ url_for('public.index', category=s.slug) }}{% else %}{{ url_for('public.index', _anchor='latest') }}{% endif %}" aria-label="{{ s.name }}，{{ s.count }} 篇" title="{{ s.name }}"><span class="book-title">{{ s.label }}</span><span class="book-count num" aria-hidden="true">{{ s.count }}</span></a></li>
+      {% endfor %}
+    </ul>
+    <div class="shelf-plank" aria-hidden="true"></div>
+  </nav>
+</section>
+<div class="columns">
+  <section id="latest" aria-labelledby="latest-title">
+    <h2 class="list-title" id="latest-title">最新文章</h2>
+    {% if result.items %}
+      {{ article_rows(result.items, none, nodes) }}
+      {{ pagination(result, 'public.index', {}) }}
+    {% else %}
+      <div class="empty-state"><p class="empty-title">还没有发布任何笔记</p><p>内容发布后会出现在这里。</p></div>
+    {% endif %}
+  </section>
+  {{ aside_block() }}
+</div>
+{% endif %}
+{% endblock %}
