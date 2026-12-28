@@ -1,0 +1,25 @@
+pipeline {
+    agent any
+
+    environment {
+        // 运行时自动从 Jenkins 凭据读取，代码不暴露、日志自动打码 ****
+        TARGET_HOST = credentials('deploy-target-host')
+        APP_DIR     = '/opt/study-dezo'
+    }
+
+    stages {
+        stage('1. 检查已拉取的代码') {
+            steps {
+                bat 'dir'
+            }
+        }
+
+        stage('2. 远程 SSH 部署') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: 'deploy-server-ssh', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
+                    bat 'ssh -i "%SSH_KEY%" -o StrictHostKeyChecking=no %SSH_USER%@%TARGET_HOST% "whoami && hostname"'
+                }
+            }
+        }
+    }
+}
