@@ -28,6 +28,17 @@ pipeline {
                 }
             }
         }
+
+        stage('3. CD 自动部署到 146 网站') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: 'deploy-server-ssh', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
+                    bat '''
+                        icacls "%SSH_KEY%" /inheritance:r /grant:r "%USERNAME%:F" >nul
+                        ssh -i "%SSH_KEY%" -o BatchMode=yes -o StrictHostKeyChecking=no %SSH_USER%@%TARGET_HOST% "bash /opt/study-dezo/deploy.sh"
+                    '''
+                }
+            }
+        }
     }
 
     post {
@@ -41,10 +52,10 @@ pipeline {
             junit allowEmptyResults: true, testResults: 'junit.xml'
         }
         success {
-            echo 'CI 自动化测试全部通过！'
+            echo 'CI/CD 全部成功！网站已自动更新上线：http://192.168.159.146'
         }
         failure {
-            echo 'CI 自动化测试失败，请查看测试报告与控制台日志。'
+            echo '流水线失败，已拦截上线，请查看测试报告与控制台日志。'
         }
     }
 }
