@@ -11,7 +11,8 @@ pipeline {
             steps {
                 withCredentials([sshUserPrivateKey(credentialsId: 'deploy-server-ssh', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
                     bat '''
-                        tar --exclude=.git -cf - . | ssh -i "%SSH_KEY%" -o StrictHostKeyChecking=no %SSH_USER%@%TARGET_HOST% "rm -rf /opt/ci-study-dezo/src && mkdir -p /opt/ci-study-dezo/src && tar -xf - -C /opt/ci-study-dezo/src"
+                        icacls "%SSH_KEY%" /inheritance:r /grant:r "%USERNAME%:F" >nul
+                        tar --exclude=.git -cf - . | ssh -i "%SSH_KEY%" -o BatchMode=yes -o StrictHostKeyChecking=no %SSH_USER%@%TARGET_HOST% "rm -rf /opt/ci-study-dezo/src && mkdir -p /opt/ci-study-dezo/src && tar -xf - -C /opt/ci-study-dezo/src"
                     '''
                 }
             }
@@ -21,7 +22,8 @@ pipeline {
             steps {
                 withCredentials([sshUserPrivateKey(credentialsId: 'deploy-server-ssh', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
                     bat '''
-                        ssh -i "%SSH_KEY%" -o StrictHostKeyChecking=no %SSH_USER%@%TARGET_HOST% "TEST_DATABASE_URL='%TEST_DATABASE_URL%' bash /opt/ci-study-dezo/run-ci.sh"
+                        icacls "%SSH_KEY%" /inheritance:r /grant:r "%USERNAME%:F" >nul
+                        ssh -i "%SSH_KEY%" -o BatchMode=yes -o StrictHostKeyChecking=no %SSH_USER%@%TARGET_HOST% "TEST_DATABASE_URL='%TEST_DATABASE_URL%' bash /opt/ci-study-dezo/run-ci.sh"
                     '''
                 }
             }
@@ -31,7 +33,10 @@ pipeline {
     post {
         always {
             withCredentials([sshUserPrivateKey(credentialsId: 'deploy-server-ssh', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
-                bat 'scp -i "%SSH_KEY%" -o StrictHostKeyChecking=no %SSH_USER%@%TARGET_HOST%:/opt/ci-study-dezo/junit.xml junit.xml || exit /b 0'
+                bat '''
+                    icacls "%SSH_KEY%" /inheritance:r /grant:r "%USERNAME%:F" >nul
+                    scp -i "%SSH_KEY%" -o BatchMode=yes -o StrictHostKeyChecking=no %SSH_USER%@%TARGET_HOST%:/opt/ci-study-dezo/junit.xml junit.xml || exit /b 0
+                '''
             }
             junit allowEmptyResults: true, testResults: 'junit.xml'
         }
