@@ -1,0 +1,13 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('测试 Jenkins 与 GitHub 连接') {
+            steps {
+                echo 'Jenkins 已成功连接 GitHub 并读取到 Jenkinsfile！'
+                bat 'dir'
+                bat 'git log -n 3 --oneline'
+            }
+        }
+    }
+}
