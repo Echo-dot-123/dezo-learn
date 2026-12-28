@@ -1,13 +1,45 @@
 pipeline {
     agent any
 
+    environment {
+        TARGET_HOST       = credentials('deploy-target-id')
+        TEST_DATABASE_URL = credentials('test-database-url')
+    }
+
     stages {
-        stage('测试 Jenkins 与 GitHub 连接') {
+        stage('1. 同步代码到 146 测试目录') {
             steps {
-                echo 'Jenkins 已成功连接 GitHub 并读取到 Jenkinsfile！'
-                bat 'dir'
-                bat 'git log -n 3 --oneline'
+                withCredentials([sshUserPrivateKey(credentialsId: 'deploy-server-ssh', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
+                    bat '''
+                        tar --exclude=.git -cf - . | ssh -i "%SSH_KEY%" -o StrictHostKeyChecking=no %SSH_USER%@%TARGET_HOST% "rm -rf /opt/ci-study-dezo/src && mkdir -p /opt/ci-study-dezo/src && tar -xf - -C /opt/ci-study-dezo/src"
+                    '''
+                }
             }
+        }
+
+        stage('2. 在 146 服务器运行 pytest 测试') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: 'deploy-server-ssh', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
+                    bat '''
+                        ssh -i "%SSH_KEY%" -o StrictHostKeyChecking=no %SSH_USER%@%TARGET_HOST% "TEST_DATABASE_URL='%TEST_DATABASE_URL%' bash /opt/ci-study-dezo/run-ci.sh"
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            withCredentials([sshUserPrivateKey(credentialsId: 'deploy-server-ssh', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
+                bat 'scp -i "%SSH_KEY%" -o StrictHostKeyChecking=no %SSH_USER%@%TARGET_HOST%:/opt/ci-study-dezo/junit.xml junit.xml || exit /b 0'
+            }
+            junit allowEmptyResults: true, testResults: 'junit.xml'
+        }
+        success {
+            echo 'CI 自动化测试全部通过！'
+        }
+        failure {
+            echo 'CI 自动化测试失败，请查看测试报告与控制台日志。'
         }
     }
 }
